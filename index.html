@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartReads Unit Converter</title>
+    <style>
+        :root {
+            --primary: orangered;
+            --primary-hover: #ff2a00;
+            --bg-color: #f4f4f9;
+            --card-bg: #ffffff;
+            --text-color: #000000;
+            --text-secondary: #555555;
+            --border-color: #ddd;
+            --shadow: 0 4px 6px rgba(0,0,0,0.1);
+            --radius: 12px;
+            --transition: 0.3s ease;
+        }
+
+        [data-theme="dark"] {
+            --bg-color: #121212;
+            --card-bg: #1e1e1e;
+            --text-color: #ffffff;
+            --text-secondary: #aaaaaa;
+            --border-color: #333;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            color: var(--text-color);
+        }
+
+        body {
+            background-color: var(--bg-color);
+            transition: background-color var(--transition);
+            padding-bottom: 50px;
+        }
+
+        /* Header */
+        header {
+            background-color: var(--card-bg);
+            padding: 1rem;
+            box-shadow: var(--shadow);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .logo {
+            font-weight: 800;
+            font-size: 1.2rem;
+            color: var(--primary);
+            letter-spacing: -0.5px;
+        }
+
+        /* Controls */
+        .controls {
+            display: flex;
+            gap: 10px;
+        }
+
+        .icon-btn {
+            background: none;
+            border: 1px solid var(--border-color);
+            padding: 8px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 1.2rem;
+            transition: var(--transition);
+        }
+
+        .icon-btn:hover {
+            background-color: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+
+        /* Container */
+        .container {
+            max-width: 800px;
+            margin: 20px auto;
+            padding: 0 15px;
+        }
+
+        /* Category Scroll */
+        .category-scroll {
+            display: flex;
+            overflow-x: auto;
+            gap: 10px;
+            padding-bottom: 10px;
+            scrollbar-width: none; /* Firefox */
+            margin-bottom: 20px;
+        }
+        .category-scroll::-webkit-scrollbar { display: none; }
+
+        .cat-btn {
+            white-space: nowrap;
+            padding: 10px 20px;
+            border: 2px solid var(--border-color);
+            border-radius: 25px;
+            background: var(--card-bg);
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+
+        .cat-btn.active {
+            background-color: var(--primary);
+            color: white;
+            border-color: var(--primary);
+            transform: scale(1.05);
+        }
+
+        /* Main Converter Card */
+        .converter-card {
+            background: var(--card-bg);
+            padding: 25px;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            margin-bottom: 25px;
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+            position: relative;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+        }
+
+        .main-input {
+            width: 100%;
+            padding: 15px;
+            font-size: 2rem;
+            font-weight: bold;
+            border: 2px solid var(--border-color);
+            border-radius: var(--radius);
+            background: var(--bg-color);
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .main-input:focus {
+            border-color: var(--primary);
+        }
+
+        select {
+            width: 100%;
+            padding: 12px;
+            font-size: 1rem;
+            border: 2px solid var(--border-color);
+            border-radius: var(--radius);
+            background: var(--card-bg);
+            cursor: pointer;
+            outline: none;
+            margin-top: 10px;
+        }
+
+        /* Buttons & Animations */
+        .action-btn {
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: var(--radius);
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 10px;
+            transition: transform 0.1s;
+        }
+
+        .action-btn:active {
+            transform: scale(0.95);
+        }
+
+        .voice-btn {
+            position: absolute;
+            right: 15px;
+            top: 45px;
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: var(--text-secondary);
+        }
+        .voice-btn.listening { color: red; animation: pulse 1s infinite; }
+
+        @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.5; } 100% { opacity: 1; } }
+
+        /* Results Grid (All-in-One Mode) */
+        .results-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 15px;
+        }
+
+        .result-item {
+            background: var(--bg-color);
+            padding: 15px;
+            border-radius: var(--radius);
+            border: 1px solid var(--border-color);
+            text-align: center;
+            transition: 0.2s;
+        }
+        
+        .result-item:hover {
+            border-color: var(--primary);
+        }
+
+        .result-val {
+            font-size: 1.2rem;
+            font-weight: bold;
+            word-break: break-all;
+        }
+
+        .result-unit {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            margin-top: 5px;
+        }
+
+        /* History & Options */
+        .options-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .history-list {
+            list-style: none;
+            margin-top: 20px;
+        }
+
+        .history-item {
+            padding: 10px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.9rem;
+        }
+        
+        .clear-btn {
+            background: none;
+            border: none;
+            color: var(--primary);
+            text-decoration: underline;
+            cursor: pointer;
+            font-size: 0.9rem;
+        }
+
+        /* Mobile Responsive */
+        @media (max-width: 600px) {
+            .main-input { font-size: 1.5rem; }
+            .results-grid { grid-template-columns: 1fr 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="logo">SmartReads Converter</div>
+    <div class="controls">
+        <button class="icon-btn" id="themeToggle" title="Toggle Theme">🌙</button>
+        <button class="icon-btn" id="historyToggle" title="View History">🕒</button>
+    </div>
+</header>
+
+<div class="container">
+    
+    <!-- Category Navigation -->
+    <nav class="category-scroll" id="categoryList">
+        <!-- Buttons injected by JS -->
+    </nav>
+
+    <!-- Main Converter -->
+    <main class="converter-card">
+        <div class="options-bar">
+            <label>Precision: 
+                <select id="precisionSelect" style="width: auto; padding: 5px; display: inline-block;">
+                    <option value="-1">Auto</option>
+                    <option value="0">0</option>
+                    <option value="2" selected>2</option>
+                    <option value="4">4</option>
+                    <option value="6">6</option>
+                </select>
+            </label>
+        </div>
+
+        <div class="input-group">
+            <label>Value to Convert</label>
+            <input type="number" id="inputValue" class="main-input" placeholder="0" inputmode="decimal">
+            <button class="voice-btn" id="voiceBtn" title="Speak Value">🎙️</button>
+        </div>
+
+        <div class="input-group">
+            <label>From Unit</label>
+            <select id="unitSelect"></select>
+        </div>
+
+        <!-- Result Section (All-in-One View) -->
+        <h3 style="margin-bottom: 15px;">Conversions</h3>
+        <div class="results-grid" id="resultsArea">
+            <!-- Results injected by JS -->
+        </div>
+    </main>
+
+    <!-- History Section (Hidden by default) -->
+    <section id="historySection" class="converter-card" style="display:none;">
+        <div style="display:flex; justify-content:space-between;">
+            <h3>Recent History</h3>
+            <button class="clear-btn" id="clearHistory">Clear</button>
+        </div>
+        <ul class="history-list" id="historyList"></ul>
+    </section>
+
+</div>
+
+<script>
+    /**
+     * SmartReads Unit Converter Logic
+     * Fully Offline, LocalStorage Support, Scientific Notation
+     */
+
+    // --- 1. Data Definitions ---
+    const data = {
+        length: {
+            name: "Length",
+            icon: "📏",
+            base: "m",
+            units: {
+                m: 1,
+                km: 1000,
+                cm: 0.01,
+                mm: 0.001,
+                mi: 1609.34,
+                yd: 0.9144,
+                ft: 0.3048,
+                in: 0.0254,
+                nmi: 1852 // Nautical mile
+            }
+        },
+        weight: {
+            name: "Weight",
+            icon: "⚖️",
+            base: "kg",
+            units: {
+                kg: 1,
+                g: 0.001,
+                mg: 0.000001,
+                lb: 0.453592,
+                oz: 0.0283495,
+                st: 6.35029, // Stone
+                t: 1000 // Metric Ton
+            }
+        },
+        temp: {
+            name: "Temp",
+            icon: "🌡️",
+            type: "special" // Requires formula
+        },
+        area: {
+            name: "Area",
+            icon: "wv",
+            base: "m2",
+            units: {
+                m2: 1,
+                km2: 1000000,
+                cm2: 0.0001,
+                ha: 10000,
+                ac: 4046.86,
+                ft2: 0.092903,
+                mi2: 2589988
+            }
+        },
+        volume: {
+            name: "Volume",
+            icon: "🧊",
+            base: "l",
+            units: {
+                l: 1,
+                ml: 0.001,
+                m3: 1000,
+                gal: 3.78541, // US Gallon
+                qt: 0.946353,
+                pt: 0.473176,
+                cup: 0.236588,
+                fl_oz: 0.0295735
+            }
+        },
+        speed: {
+            name: "Speed",
+            icon: "🚀",
+            base: "mps",
+            units: {
+                mps: 1, // m/s
+                kph: 0.277778,
+                mph: 0.44704,
+                kn: 0.514444, // Knot
+                mach: 343
+            }
+        },
+        time: {
+            name: "Time",
+            icon: "⏱️",
+            base: "s",
+            units: {
+                s: 1,
+                min: 60,
+                h: 3600,
+                d: 86400,
+                wk: 604800,
+                mo: 2628000, // Approx
+                y: 31536000
+            }
+        },
+        digital: {
+            name: "Data",
+            icon: "💾",
+            base: "b", // Bit
+            units: {
+                b: 1,
+                B: 8,
+                KB: 8192,
+                MB: 8388608,
+                GB: 8589934592,
+                TB: 8796093022208
+            }
+        },
+        pressure: {
+            name: "Pressure",
+            icon: "💨",
+            base: "pa",
+            units: {
+                pa: 1,
+                kpa: 1000,
+                bar: 100000,
+                psi: 6894.76,
+                atm: 101325
+            }
+        },
+        energy: {
+            name: "Energy",
+            icon: "⚡",
+            base: "j",
+            units: {
+                j: 1,
+                kj: 1000,
+                cal: 4.184,
+                kcal: 4184,
+                wh: 3600,
+                kwh: 3600000
+            }
+        }
+    };
+
+    // --- 2. State & Elements ---
+    let currentCategory = 'length';
+    let currentUnit = 'm';
+    let conversionHistory = JSON.parse(localStorage.getItem('sr_history')) || [];
+    let savedTheme = localStorage.getItem('sr_theme') || 'light';
+
+    const dom = {
+        catList: document.getElementById('categoryList'),
+        unitSelect: document.getElementById('unitSelect'),
+        input: document.getElementById('inputValue'),
+        results: document.getElementById('resultsArea'),
+        precision: document.getElementById('precisionSelect'),
+        themeBtn: document.getElementById('themeToggle'),
+        historyBtn: document.getElementById('historyToggle'),
+        historySection: document.getElementById('historySection'),
+        historyList: document.getElementById('historyList'),
+        voiceBtn: document.getElementById('voiceBtn'),
+        clearHistBtn: document.getElementById('clearHistory')
+    };
+
+    // --- 3. Initialization ---
+    function init() {
+        renderCategories();
+        loadPreferences();
+        updateUI();
+        applyTheme(savedTheme);
+        
+        // Listeners
+        dom.input.addEventListener('input', handleInput);
+        dom.unitSelect.addEventListener('change', (e) => {
+            currentUnit = e.target.value;
+            handleInput();
+        });
+        dom.precision.addEventListener('change', handleInput);
+        dom.themeBtn.addEventListener('click', toggleTheme);
+        dom.historyBtn.addEventListener('click', () => {
+            dom.historySection.style.display = dom.historySection.style.display === 'none' ? 'block' : 'none';
+            renderHistory();
+        });
+        dom.clearHistBtn.addEventListener('click', () => {
+            conversionHistory = [];
+            localStorage.setItem('sr_history', JSON.stringify([]));
+            renderHistory();
+        });
+
+        // Setup Voice
+        if ('webkitSpeechRecognition' in window) {
+            const recognition = new webkitSpeechRecognition();
+            recognition.continuous = false;
+            recognition.lang = 'en-US';
+            
+            dom.voiceBtn.addEventListener('click', () => {
+                recognition.start();
+                dom.voiceBtn.classList.add('listening');
+            });
+
+            recognition.onresult = (event) => {
+                dom.voiceBtn.classList.remove('listening');
+                const text = event.results[0][0].transcript;
+                // Simple parser: try to find a number
+                const num = text.match(/-?\d+(\.\d+)?/);
+                if(num) {
+                    dom.input.value = num[0];
+                    handleInput();
+                }
+            };
+            
+            recognition.onerror = () => dom.voiceBtn.classList.remove('listening');
+            recognition.onend = () => dom.voiceBtn.classList.remove('listening');
+        } else {
+            dom.voiceBtn.style.display = 'none';
+        }
+    }
+
+    // --- 4. Core Logic ---
+
+    function renderCategories() {
+        dom.catList.innerHTML = '';
+        Object.keys(data).forEach(key => {
+            const btn = document.createElement('button');
+            btn.className = `cat-btn ${key === currentCategory ? 'active' : ''}`;
+            btn.innerHTML = `${data[key].icon} ${data[key].name}`;
+            btn.onclick = () => {
+                currentCategory = key;
+                // Default to first unit of new category
+                if(data[key].type !== 'special') {
+                    currentUnit = Object.keys(data[key].units)[0];
+                } else {
+                    currentUnit = 'C'; // Default temp
+                }
+                
+                // Update active class
+                document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                
+                updateUI();
+                handleInput();
+                localStorage.setItem('sr_lastCat', key);
+            };
+            dom.catList.appendChild(btn);
+        });
+    }
+
+    function updateUI() {
+        dom.unitSelect.innerHTML = '';
+        const cat = data[currentCategory];
+
+        let units = [];
+        if (cat.type === 'special' && currentCategory === 'temp') {
+            units = ['C', 'F', 'K'];
+        } else {
+            units = Object.keys(cat.units);
+        }
+
+        units.forEach(u => {
+            const opt = document.createElement('option');
+            opt.value = u;
+            opt.textContent = formatUnitName(u);
+            if(u === currentUnit) opt.selected = true;
+            dom.unitSelect.appendChild(opt);
+        });
+    }
+
+    function handleInput() {
+        const val = parseFloat(dom.input.value);
+        if (isNaN(val)) {
+            dom.results.innerHTML = '<div style="grid-column: 1/-1; text-align:center; color:#999;">Enter a number to start</div>';
+            return;
+        }
+
+        // Logic for Multi-Unit Display (Feature #7 & #12)
+        dom.results.innerHTML = '';
+        const cat = data[currentCategory];
+        const prec = parseInt(dom.precision.value);
+
+        if (cat.type === 'special' && currentCategory === 'temp') {
+            calculateTemp(val, currentUnit, prec);
+        } else {
+            calculateStandard(val, currentCategory, currentUnit, prec);
+        }
+
+        // Save to history (Debounced slightly in real app, here direct)
+        addToHistory(val, currentUnit, currentCategory);
+    }
+
+    function calculateStandard(value, catKey, fromUnit, precision) {
+        const catData = data[catKey];
+        const baseFactor = catData.units[fromUnit];
+        
+        // Convert input to Base Unit
+        const valueInBase = value * baseFactor;
+
+        // Loop all units in category
+        Object.keys(catData.units).forEach(targetUnit => {
+            // Convert Base to Target
+            const targetFactor = catData.units[targetUnit];
+            let result = valueInBase / targetFactor;
+
+            displayResult(result, targetUnit, precision);
+        });
+    }
+
+    function calculateTemp(val, from, prec) {
+        // Convert everything to Celsius first
+        let cVal;
+        if (from === 'C') cVal = val;
+        else if (from === 'F') cVal = (val - 32) * 5/9;
+        else if (from === 'K') cVal = val - 273.15;
+
+        // Convert C to others
+        const results = {
+            C: cVal,
+            F: (cVal * 9/5) + 32,
+            K: cVal + 273.15
+        };
+
+        Object.keys(results).forEach(u => {
+            displayResult(results[u], u, prec);
+        });
+    }
+
+    function displayResult(num, unit, precision) {
+        // Formatting
+        let displayNum;
+        
+        if (precision === -1) {
+            // Auto: if very large or small, use scientific, else 4 decimals max, trim zeros
+            if (Math.abs(num) > 1e9 || (Math.abs(num) < 0.0001 && num !== 0)) {
+                displayNum = num.toExponential(4);
+            } else {
+                displayNum = parseFloat(num.toFixed(4));
+            }
+        } else {
+            displayNum = num.toFixed(precision);
+        }
+
+        const div = document.createElement('div');
+        div.className = 'result-item';
+        div.innerHTML = `
+            <div class="result-val">${displayNum}</div>
+            <div class="result-unit">${formatUnitName(unit)}</div>
+        `;
+        dom.results.appendChild(div);
+    }
+
+    // --- 5. Utilities ---
+
+    function formatUnitName(u) {
+        const map = {
+            m: 'Meters', km: 'Kilometers', cm: 'Centimeters', mm: 'Millimeters',
+            ft: 'Feet', in: 'Inches', yd: 'Yards', mi: 'Miles',
+            kg: 'Kilograms', g: 'Grams', lb: 'Pounds', oz: 'Ounces',
+            c: 'Celsius', f: 'Fahrenheit', k: 'Kelvin'
+        };
+        return map[u.toLowerCase()] || u.toUpperCase();
+    }
+
+    function applyTheme(theme) {
+        document.documentElement.setAttribute('data-theme', theme);
+        dom.themeBtn.textContent = theme === 'light' ? '🌙' : '☀️';
+    }
+
+    function toggleTheme() {
+        const newTheme = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        applyTheme(newTheme);
+        localStorage.setItem('sr_theme', newTheme);
+    }
+
+    function addToHistory(val, unit, cat) {
+        // Simple debounce prevention for history
+        if(!window.historyTimeout) {
+            window.historyTimeout = setTimeout(() => {
+                const entry = `${val} ${unit} (${cat})`;
+                // Prevent duplicate top entry
+                if (conversionHistory[0] !== entry) {
+                    conversionHistory.unshift(entry);
+                    if (conversionHistory.length > 10) conversionHistory.pop();
+                    localStorage.setItem('sr_history', JSON.stringify(conversionHistory));
+                    renderHistory();
+                }
+                window.historyTimeout = null;
+            }, 2000); // Save 2 seconds after typing stops
+        }
+    }
+
+    function renderHistory() {
+        dom.historyList.innerHTML = '';
+        if(conversionHistory.length === 0) {
+            dom.historyList.innerHTML = '<li class="history-item">No history yet</li>';
+            return;
+        }
+        conversionHistory.forEach(h => {
+            const li = document.createElement('li');
+            li.className = 'history-item';
+            li.textContent = h;
+            li.onclick = () => {
+                // Restore logic (simple parsing)
+                const parts = h.split(' ');
+                dom.input.value = parts[0];
+                // We don't auto-switch category here to keep it simple, 
+                // but user can click to recall value
+                handleInput();
+            };
+            dom.historyList.appendChild(li);
+        });
+    }
+
+    function loadPreferences() {
+        const lastCat = localStorage.getItem('sr_lastCat');
+        if (lastCat && data[lastCat]) currentCategory = lastCat;
+    }
+
+    // Run
+    init();
+
+</script>
+</body>
+</html>
